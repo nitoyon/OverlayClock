@@ -9,16 +9,19 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import androidx.core.content.res.ResourcesCompat
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.Gravity
-import android.view.WindowManager
 import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.res.ResourcesCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,11 +35,19 @@ class OverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var textView: TextView
+    private lateinit var screenshotButton: ImageView
+    private lateinit var buttonParams: WindowManager.LayoutParams
     private val handler = Handler(Looper.getMainLooper())
     private val dateFormat = SimpleDateFormat("M月d日(E) HH:mm", Locale.JAPANESE)
 
     private val TARGET_PACKAGE = "jp.pokemon.pokemonsleep"
     private var lastKnownPackage: String = ""
+
+    // Drag state
+    private var initialX = 0
+    private var initialY = 0
+    private var initialTouchX = 0f
+    private var initialTouchY = 0f
 
     private val updateRunnable = object : Runnable {
         override fun run() {
@@ -47,8 +58,10 @@ class OverlayService : Service() {
             if (lastKnownPackage == TARGET_PACKAGE) {
                 textView.text = dateFormat.format(Date())
                 textView.visibility = View.VISIBLE
+                screenshotButton.visibility = View.VISIBLE
             } else {
                 textView.visibility = View.INVISIBLE
+                screenshotButton.visibility = View.INVISIBLE
             }
             handler.postDelayed(this, 1000)
         }
@@ -61,6 +74,7 @@ class OverlayService : Service() {
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
+        // Clock overlay
         textView = TextView(this).apply {
             text = dateFormat.format(Date())
             setTextColor(Color.WHITE)
@@ -89,6 +103,70 @@ class OverlayService : Service() {
         }
 
         windowManager.addView(textView, params)
+
+        // Screenshot button
+        val buttonSizePx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, 48f, resources.displayMetrics
+        ).toInt()
+        val iconPaddingPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, 12f, resources.displayMetrics
+        ).toInt()
+
+        screenshotButton = ImageView(this).apply {
+            setImageResource(android.R.drawable.ic_menu_camera)
+            setColorFilter(Color.WHITE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(180, 50, 50, 50))
+            }
+            setPadding(iconPaddingPx, iconPaddingPx, iconPaddingPx, iconPaddingPx)
+        }
+
+        buttonParams = WindowManager.LayoutParams(
+            buttonSizePx,
+            buttonSizePx,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            x = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 24f, resources.displayMetrics
+            ).toInt()
+            y = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 96f, resources.displayMetrics
+            ).toInt()
+        }
+
+        screenshotButton.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    initialX = buttonParams.x
+                    initialY = buttonParams.y
+                    initialTouchX = event.rawX
+                    initialTouchY = event.rawY
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    // For BOTTOM|END gravity, x increases leftward, y increases upward
+                    buttonParams.x = initialX - (event.rawX - initialTouchX).toInt()
+                    buttonParams.y = initialY - (event.rawY - initialTouchY).toInt()
+                    windowManager.updateViewLayout(screenshotButton, buttonParams)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - initialTouchX
+                    val dy = event.rawY - initialTouchY
+                    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+                        takeScreenshot()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        windowManager.addView(screenshotButton, buttonParams)
         handler.post(updateRunnable)
     }
 
@@ -97,9 +175,33 @@ class OverlayService : Service() {
         isRunning = false
         handler.removeCallbacks(updateRunnable)
         windowManager.removeView(textView)
+        windowManager.removeView(screenshotButton)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun takeScreenshot() {
+        val service = ScreenshotAccessibilityService.instance
+        if (service == null) {
+            Toast.makeText(this, "ユーザー補助サービスが有効になっていません", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Hide overlays so they don't appear in the screenshot
+        screenshotButton.visibility = View.INVISIBLE
+        textView.visibility = View.INVISIBLE
+
+        handler.postDelayed({
+            service.takeScreenshot()
+            // Restore visibility after a delay for the screenshot to complete
+            handler.postDelayed({
+                if (lastKnownPackage == TARGET_PACKAGE) {
+                    screenshotButton.visibility = View.VISIBLE
+                    textView.visibility = View.VISIBLE
+                }
+            }, 500)
+        }, 200)
+    }
 
     private fun getForegroundPackageName(): String? {
         val usageStatsManager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
