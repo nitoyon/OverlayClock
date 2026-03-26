@@ -1,4 +1,4 @@
-package com.nitoyon.androidtest
+package com.nitoyon.overlayclock
 
 import android.app.AppOpsManager
 import android.content.Intent
@@ -21,7 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nitoyon.androidtest.ui.theme.AndroidTestTheme
+import com.nitoyon.overlayclock.ui.theme.OverlayClockTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            AndroidTestTheme {
+            OverlayClockTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

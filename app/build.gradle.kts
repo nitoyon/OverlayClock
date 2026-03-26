@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.nitoyon.androidtest"
+    namespace = "com.nitoyon.overlayclock"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nitoyon.androidtest"
+        applicationId = "com.nitoyon.overlayclock"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

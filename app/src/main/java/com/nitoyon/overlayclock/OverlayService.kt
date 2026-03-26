@@ -1,4 +1,4 @@
-package com.nitoyon.androidtest
+package com.nitoyon.overlayclock
 
 import android.app.Notification
 import android.app.NotificationChannel

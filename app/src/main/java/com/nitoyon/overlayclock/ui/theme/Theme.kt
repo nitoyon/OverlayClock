@@ -1,4 +1,4 @@
-package com.nitoyon.androidtest.ui.theme
+package com.nitoyon.overlayclock.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -23,7 +23,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun AndroidTestTheme(
+fun OverlayClockTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit

@@ -1,4 +1,4 @@
-package com.nitoyon.androidtest.ui.theme
+package com.nitoyon.overlayclock.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
