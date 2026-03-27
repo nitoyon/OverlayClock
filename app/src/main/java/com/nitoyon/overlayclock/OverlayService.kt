@@ -7,12 +7,14 @@ import android.app.Service
 import android.app.usage.UsageStatsManager
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -20,7 +22,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -191,10 +192,48 @@ class OverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun showOverlayMessage(message: String) {
+        val messageView = TextView(this).apply {
+            text = message
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                setColor(Color.argb(200, 50, 50, 50))
+                cornerRadius = 24f
+            }
+            setPadding(32, 16, 32, 16)
+        }
+
+        val messageParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.CENTER
+        }
+
+        windowManager.addView(messageView, messageParams)
+        handler.postDelayed({
+            try {
+                windowManager.removeView(messageView)
+            } catch (_: Exception) {}
+        }, 3000)
+    }
+
     private fun takeScreenshot() {
         val service = ScreenshotAccessibilityService.instance
         if (service == null) {
-            Toast.makeText(this, "ユーザー補助サービスが有効になっていません", Toast.LENGTH_SHORT).show()
+            showOverlayMessage("ユーザー補助サービスが有効になっていません\n設定画面を開きます…")
+            handler.postDelayed({
+                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+            }, 1500)
             return
         }
 
