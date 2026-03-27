@@ -42,6 +42,7 @@ class OverlayService : Service() {
 
     private val TARGET_PACKAGE = "jp.pokemon.pokemonsleep"
     private var lastKnownPackage: String = ""
+    private var screenshotButtonEnabled = true
 
     // Drag state
     private var initialX = 0
@@ -58,7 +59,7 @@ class OverlayService : Service() {
             if (lastKnownPackage == TARGET_PACKAGE) {
                 textView.text = dateFormat.format(Date())
                 textView.visibility = View.VISIBLE
-                screenshotButton.visibility = View.VISIBLE
+                screenshotButton.visibility = if (screenshotButtonEnabled) View.VISIBLE else View.INVISIBLE
             } else {
                 textView.visibility = View.INVISIBLE
                 screenshotButton.visibility = View.INVISIBLE
@@ -92,7 +93,6 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
@@ -100,6 +100,13 @@ class OverlayService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = 48
             y = 16
+        }
+
+        textView.setOnClickListener {
+            screenshotButtonEnabled = !screenshotButtonEnabled
+            if (lastKnownPackage == TARGET_PACKAGE) {
+                screenshotButton.visibility = if (screenshotButtonEnabled) View.VISIBLE else View.INVISIBLE
+            }
         }
 
         windowManager.addView(textView, params)
@@ -199,7 +206,7 @@ class OverlayService : Service() {
             service.takeScreenshot()
             // Restore button visibility after a delay for the screenshot to complete
             handler.postDelayed({
-                if (lastKnownPackage == TARGET_PACKAGE) {
+                if (lastKnownPackage == TARGET_PACKAGE && screenshotButtonEnabled) {
                     screenshotButton.visibility = View.VISIBLE
                 }
             }, 500)
