@@ -106,10 +106,13 @@ class OverlayService : Service() {
 
         // Screenshot button
         val buttonSizePx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, 48f, resources.displayMetrics
+            TypedValue.COMPLEX_UNIT_DIP, 64f, resources.displayMetrics
         ).toInt()
         val iconPaddingPx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, 12f, resources.displayMetrics
+            TypedValue.COMPLEX_UNIT_DIP, 16f, resources.displayMetrics
+        ).toInt()
+        val borderWidthPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, 2f, resources.displayMetrics
         ).toInt()
 
         screenshotButton = ImageView(this).apply {
@@ -118,6 +121,7 @@ class OverlayService : Service() {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.argb(180, 50, 50, 50))
+                setStroke(borderWidthPx, Color.argb(200, 255, 255, 255))
             }
             setPadding(iconPaddingPx, iconPaddingPx, iconPaddingPx, iconPaddingPx)
         }
@@ -187,17 +191,16 @@ class OverlayService : Service() {
             return
         }
 
-        // Hide overlays so they don't appear in the screenshot
+        // Hide screenshot button so it doesn't appear in the screenshot
+        // (keep the clock visible so the date/time is captured)
         screenshotButton.visibility = View.INVISIBLE
-        textView.visibility = View.INVISIBLE
 
         handler.postDelayed({
             service.takeScreenshot()
-            // Restore visibility after a delay for the screenshot to complete
+            // Restore button visibility after a delay for the screenshot to complete
             handler.postDelayed({
                 if (lastKnownPackage == TARGET_PACKAGE) {
                     screenshotButton.visibility = View.VISIBLE
-                    textView.visibility = View.VISIBLE
                 }
             }, 500)
         }, 200)
